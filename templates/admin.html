@@ -1,0 +1,957 @@
+{% extends "base.html" %}
+{% block title %}Centro de Operaciones | Viajes Aventura{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set active_tab = request.args.get('tab', 'destinos') %}
+
+<div class="va-admin-wrap">
+
+    <!-- ══════════════════════════════════════════════════════════
+         ENCABEZADO EJECUTIVO
+         ══════════════════════════════════════════════════════════ -->
+    <div class="va-ops-banner">
+        <!-- Círculos decorativos -->
+        <span class="va-ops-deco va-ops-deco-1"></span>
+        <span class="va-ops-deco va-ops-deco-2"></span>
+        <span class="va-ops-deco va-ops-deco-3"></span>
+
+        <div class="container position-relative" style="z-index:2;">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <div class="va-ops-eyebrow">
+                        <i class="bi bi-compass-fill me-1"></i>
+                        Centro de Operaciones · Viajes Aventura
+                    </div>
+                    <h1 class="va-ops-title">Panel de Gestión</h1>
+                    <p class="va-ops-subtitle">
+                        Administra catálogos, temporadas y el equipo de gestión desde este panel.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <div class="d-inline-flex align-items-center gap-2 va-ops-status">
+                        <span class="va-ops-pulse"></span>
+                        <span>Plataforma activa</span>
+                        <span class="va-ops-sep">·</span>
+                        <span>Temporada 2026–2027</span>
+                    </div>
+                    <div class="mt-2" style="color:rgba(255,255,255,0.45);font-size:0.78rem;">
+                        <i class="bi bi-person-circle me-1"></i>
+                        {{ session.get('usuario_nombre', 'Administrador') }}
+                        {% if session.get('usuario_nivel') == 'PRINCIPAL' %}
+                        <span class="ms-2 va-badge-principal">
+                            <i class="bi bi-shield-lock-fill me-1"></i>Principal
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container va-admin-body">
+
+        <!-- ══════════════════════════════════════════════════════
+             KPI — 4 MÉTRICAS
+             ══════════════════════════════════════════════════════ -->
+        <div class="row g-3 mb-4">
+
+            <!-- Ingresos -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="va-kpi2 va-kpi2-teal">
+                    <div class="va-kpi2-icon">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <div class="va-kpi2-body">
+                        <div class="va-kpi2-label">Ingresos Confirmados</div>
+                        <div class="va-kpi2-value">${{ "{:,.0f}".format(kpis['ingresos']) }}</div>
+                        <div class="va-kpi2-sub">
+                            {{ kpis['reservas_activas'] }} reservas activas
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reservas -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="va-kpi2 va-kpi2-blue">
+                    <div class="va-kpi2-icon">
+                        <i class="bi bi-calendar2-check-fill"></i>
+                    </div>
+                    <div class="va-kpi2-body">
+                        <div class="va-kpi2-label">Reservas Activas</div>
+                        <div class="va-kpi2-value">{{ kpis['reservas_activas'] }}</div>
+                        <div class="va-kpi2-sub">
+                            de {{ reservas|length }} totales
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cupos -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="va-kpi2 va-kpi2-amber">
+                    <div class="va-kpi2-icon">
+                        <i class="bi bi-luggage-fill"></i>
+                    </div>
+                    <div class="va-kpi2-body">
+                        <div class="va-kpi2-label">Cupos Disponibles</div>
+                        <div class="va-kpi2-value">{{ kpis['cupos_totales'] }}</div>
+                        <div class="va-kpi2-sub">
+                            en {{ paquetes|length }} paquetes
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Viajeros -->
+            <div class="col-sm-6 col-xl-3">
+                <div class="va-kpi2 va-kpi2-coral">
+                    <div class="va-kpi2-icon">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div class="va-kpi2-body">
+                        <div class="va-kpi2-label">Viajeros Registrados</div>
+                        <div class="va-kpi2-value">{{ kpis['total_usuarios'] }}</div>
+                        <div class="va-kpi2-sub">
+                            {{ destinos|length }} destinos publicados
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+             GRÁFICOS Chart.js
+             ══════════════════════════════════════════════════════ -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="va-chart-card2">
+                    <div class="va-chart-title2">
+                        <div class="va-chart-icon va-chart-icon-blue">
+                            <i class="bi bi-bar-chart-line-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-700" style="font-size:0.9rem;color:var(--va-night);">Resumen Financiero</div>
+                            <div style="font-size:0.75rem;color:var(--va-muted);">Ingresos y estado de reservas</div>
+                        </div>
+                    </div>
+                    <canvas id="chartIngresos" height="170"></canvas>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="va-chart-card2">
+                    <div class="va-chart-title2">
+                        <div class="va-chart-icon va-chart-icon-teal">
+                            <i class="bi bi-pie-chart-fill"></i>
+                        </div>
+                        <div>
+                            <div class="fw-700" style="font-size:0.9rem;color:var(--va-night);">Distribución de Cupos</div>
+                            <div style="font-size:0.75rem;color:var(--va-muted);">Por paquete turístico</div>
+                        </div>
+                    </div>
+                    <canvas id="chartCupos" height="170"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+             PESTAÑAS DE NAVEGACIÓN MODERNAS
+             ══════════════════════════════════════════════════════ -->
+        <div class="va-tabs-bar mb-4">
+            <ul class="nav va-tabs-list" id="adminTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="va-tab-btn {% if active_tab == 'destinos' %}active{% endif %}"
+                            data-bs-toggle="pill" data-bs-target="#tab-destinos"
+                            type="button" role="tab">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span>Destinos</span>
+                        <span class="va-tab-count">{{ destinos|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="va-tab-btn {% if active_tab == 'paquetes' %}active{% endif %}"
+                            data-bs-toggle="pill" data-bs-target="#tab-paquetes"
+                            type="button" role="tab">
+                        <i class="bi bi-box-seam-fill"></i>
+                        <span>Paquetes</span>
+                        <span class="va-tab-count">{{ paquetes|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="va-tab-btn {% if active_tab == 'reservas' %}active{% endif %}"
+                            data-bs-toggle="pill" data-bs-target="#tab-reservas"
+                            type="button" role="tab">
+                        <i class="bi bi-receipt-cutoff"></i>
+                        <span>Reservas</span>
+                        <span class="va-tab-count">{{ reservas|length }}</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="va-tab-btn {% if active_tab == 'usuarios' %}active{% endif %}"
+                            data-bs-toggle="pill" data-bs-target="#tab-usuarios"
+                            type="button" role="tab">
+                        <i class="bi bi-person-gear"></i>
+                        <span>Equipo</span>
+                        <span class="va-tab-count">{{ usuarios|length }}</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <!-- ══════════════════════════════════════════════════════
+             CONTENIDO DE PESTAÑAS
+             ══════════════════════════════════════════════════════ -->
+        <div class="tab-content">
+
+            <!-- ──────────────────────────────────────────────────
+                 1. CATÁLOGO DE DESTINOS
+                 ────────────────────────────────────────────────── -->
+            <div class="tab-pane fade {% if active_tab == 'destinos' %}show active{% endif %}"
+                 id="tab-destinos" role="tabpanel">
+                <div class="row g-4">
+
+                    <!-- FORMULARIO NUEVO DESTINO -->
+                    <div class="col-lg-4">
+                        <div class="va-form-card">
+                            <div class="va-form-card-header">
+                                <div class="va-form-card-icon va-form-card-icon-teal">
+                                    <i class="bi bi-plus-lg"></i>
+                                </div>
+                                <div>
+                                    <div class="va-form-card-title">Nuevo Destino</div>
+                                    <div class="va-form-card-sub">Publicar en catálogo</div>
+                                </div>
+                            </div>
+
+                            <form method="POST" action="{{ url_for('admin_crear_destino') }}">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre del destino</label>
+                                    <input type="text" class="form-control va-input" name="nombre"
+                                           id="nuevoDestinoNombre"
+                                           placeholder="Ej. San Pedro de Atacama" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ubicación / Región</label>
+                                    <input type="text" class="form-control va-input" name="ubicacion"
+                                           id="nuevoDestinoUbicacion"
+                                           placeholder="Ej. Región de Antofagasta, Chile" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Tarifa base por persona</label>
+                                    <div class="input-group va-input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" step="0.01" min="1" class="form-control va-input"
+                                               name="costo" placeholder="150000" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Descripción del destino</label>
+                                    <textarea class="form-control va-input" name="descripcion" rows="2"
+                                              id="nuevoDestinoDesc"
+                                              placeholder="Paisajes, actividades, temporada…"></textarea>
+                                </div>
+
+                                <!-- Vista previa fotográfica en tiempo real -->
+                                <div class="mb-4">
+                                    <label class="form-label d-flex align-items-center gap-2">
+                                        <i class="bi bi-image" style="color:var(--va-teal);"></i>
+                                        Fotografía automática
+                                        <span class="va-badge-auto">en vivo</span>
+                                    </label>
+                                    <div class="va-preview-box">
+                                        <img id="previewNuevoDestino"
+                                             data-destino-nombre=""
+                                             data-destino-ubicacion=""
+                                             data-destino-descripcion=""
+                                             src="" alt="Vista previa"
+                                             class="va-preview-img">
+                                        <div class="va-preview-overlay" id="previewNuevoDestinoLabel">
+                                            <i class="bi bi-search me-1"></i>
+                                            Escribe el nombre para previsualizar
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-va-primary w-100">
+                                    <i class="bi bi-check2-circle me-2"></i>Publicar Destino
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- TABLA DE DESTINOS -->
+                    <div class="col-lg-8">
+                        <div class="va-table-card">
+                            <div class="va-table-card-header">
+                                <div>
+                                    <div class="va-table-card-title">
+                                        <i class="bi bi-geo-alt-fill me-2" style="color:var(--va-teal);"></i>
+                                        Destinos del Catálogo
+                                    </div>
+                                    <div class="va-table-card-sub">{{ destinos|length }} destinos publicados</div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table va-table2 mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:64px;">Foto</th>
+                                            <th>Destino</th>
+                                            <th>Región</th>
+                                            <th>Tarifa</th>
+                                            <th class="text-end">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for d in destinos %}
+                                        <tr>
+                                            <td>
+                                                <div class="va-row-thumb-wrap">
+                                                    <img data-destino-nombre="{{ d['nombre'] | e }}"
+                                                         data-destino-ubicacion="{{ d['ubicacion'] | e }}"
+                                                         data-destino-descripcion="{{ d['descripcion'] | default('', true) | e }}"
+                                                         src="" alt="{{ d['nombre'] }}"
+                                                         class="va-row-thumb" loading="lazy">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold" style="color:var(--va-night);">
+                                                    {{ d['nombre'] }}
+                                                </div>
+                                                <div class="va-row-desc">
+                                                    {{ d['descripcion'] or '—' }}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="va-badge-location">
+                                                    <i class="bi bi-geo-alt me-1"></i>{{ d['ubicacion'] }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="va-badge-price">
+                                                    ${{ "{:,.0f}".format(d['costo']) }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button"
+                                                            class="va-btn-action va-btn-edit"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#modalEditarDestino{{ d['id_destino'] }}"
+                                                            title="Editar destino">
+                                                        <i class="bi bi-pencil-fill"></i>
+                                                    </button>
+                                                    <form method="POST"
+                                                          action="{{ url_for('admin_eliminar_destino', id_destino=d['id_destino']) }}"
+                                                          data-nombre="{{ d['nombre'] }}"
+                                                          onsubmit="return confirmarEliminacion(this, 'el destino');">
+                                                        <button type="submit"
+                                                                class="va-btn-action va-btn-delete"
+                                                                title="Eliminar destino">
+                                                            <i class="bi bi-trash3-fill"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="5" class="va-empty-row">
+                                                <i class="bi bi-geo-alt fs-2 d-block mb-2 opacity-25"></i>
+                                                Sin destinos publicados todavía.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Modales editar destino -->
+                        {% for d in destinos %}
+                        <div class="modal fade" id="modalEditarDestino{{ d['id_destino'] }}"
+                             tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content va-modal-content">
+                                    <div class="va-modal-header">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="va-modal-icon">
+                                                <i class="bi bi-pencil-fill"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-white font-display" style="font-size:1rem;">
+                                                    Editar Destino
+                                                </div>
+                                                <div style="font-size:0.75rem;color:rgba(255,255,255,0.5);">
+                                                    #{{ d['id_destino'] }} · {{ d['nombre'] }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="btn-close btn-close-white"
+                                                data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST"
+                                          action="{{ url_for('admin_editar_destino', id_destino=d['id_destino']) }}">
+                                        <div class="modal-body p-4">
+                                            <div class="mb-3">
+                                                <label class="form-label">Nombre</label>
+                                                <input type="text" class="form-control va-input"
+                                                       name="nombre" value="{{ d['nombre'] }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Ubicación</label>
+                                                <input type="text" class="form-control va-input"
+                                                       name="ubicacion" value="{{ d['ubicacion'] }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Tarifa ($)</label>
+                                                <input type="number" step="0.01" min="1"
+                                                       class="form-control va-input"
+                                                       name="costo" value="{{ d['costo'] }}" required>
+                                            </div>
+                                            <div class="mb-0">
+                                                <label class="form-label">Descripción</label>
+                                                <textarea class="form-control va-input"
+                                                          name="descripcion" rows="3">{{ d['descripcion'] }}</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer va-modal-footer">
+                                            <button type="button"
+                                                    class="btn btn-va-outline-dark rounded-pill px-4"
+                                                    data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit"
+                                                    class="btn btn-va-primary rounded-pill px-4">
+                                                <i class="bi bi-check2 me-1"></i>Guardar Cambios
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ──────────────────────────────────────────────────
+                 2. GESTIÓN DE PAQUETES
+                 ────────────────────────────────────────────────── -->
+            <div class="tab-pane fade {% if active_tab == 'paquetes' %}show active{% endif %}"
+                 id="tab-paquetes" role="tabpanel">
+                <div class="row g-4">
+
+                    <!-- FORMULARIO NUEVO PAQUETE -->
+                    <div class="col-lg-5">
+                        <div class="va-form-card">
+                            <div class="va-form-card-header">
+                                <div class="va-form-card-icon va-form-card-icon-amber">
+                                    <i class="bi bi-plus-lg"></i>
+                                </div>
+                                <div>
+                                    <div class="va-form-card-title">Nuevo Paquete</div>
+                                    <div class="va-form-card-sub">Configurar temporada</div>
+                                </div>
+                            </div>
+
+                            <form method="POST" action="{{ url_for('admin_crear_paquete') }}">
+                                <div class="mb-3">
+                                    <label class="form-label">Nombre del paquete</label>
+                                    <input type="text" class="form-control va-input" name="nombre"
+                                           placeholder="Ej. Expedición Patagónica 2026" required>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label">Fecha de salida</label>
+                                        <input type="date" class="form-control va-input"
+                                               name="fecha_inicio" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Fecha de retorno</label>
+                                        <input type="date" class="form-control va-input"
+                                               name="fecha_fin" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Plazas disponibles</label>
+                                    <input type="number" min="1" class="form-control va-input"
+                                           name="cupos" placeholder="15" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Destinos incluidos</label>
+                                    {% if not destinos %}
+                                    <div class="va-warning-box">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                        Primero publica destinos en la pestaña anterior.
+                                    </div>
+                                    {% else %}
+                                    <div class="va-check-scroll">
+                                        {% for d in destinos %}
+                                        <div class="va-check-item">
+                                            <input class="form-check-input check-destino-paquete"
+                                                   type="checkbox" name="destinos_ids"
+                                                   value="{{ d['id_destino'] }}"
+                                                   data-costo="{{ d['costo'] }}"
+                                                   id="chkDest{{ d['id_destino'] }}"
+                                                   onchange="calcularPrecioPaquete()">
+                                            <label class="d-flex justify-content-between align-items-center w-100 small"
+                                                   for="chkDest{{ d['id_destino'] }}">
+                                                <span class="fw-semibold">{{ d['nombre'] }}</span>
+                                                <span class="va-check-price">
+                                                    ${{ "{:,.0f}".format(d['costo']) }}
+                                                </span>
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Precio calculado -->
+                                <div class="va-price-calc mb-3">
+                                    <span class="va-price-calc-label">Precio calculado:</span>
+                                    <span class="va-price-calc-value" id="precioTotalPaquete">$0</span>
+                                </div>
+
+                                <button type="submit" class="btn btn-va-accent w-100"
+                                        {% if not destinos %}disabled{% endif %}>
+                                    <i class="bi bi-send-fill me-2"></i>Publicar Paquete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- TABLA DE PAQUETES -->
+                    <div class="col-lg-7">
+                        <div class="va-table-card">
+                            <div class="va-table-card-header">
+                                <div>
+                                    <div class="va-table-card-title">
+                                        <i class="bi bi-box-seam-fill me-2" style="color:var(--va-amber);"></i>
+                                        Paquetes Publicados
+                                    </div>
+                                    <div class="va-table-card-sub">{{ paquetes|length }} paquetes activos</div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table va-table2 mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:60px;">Foto</th>
+                                            <th>Paquete</th>
+                                            <th>Fechas</th>
+                                            <th>Plazas</th>
+                                            <th>Precio</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for p in paquetes %}
+                                        {% set pnombre_foto = p['destinos_nombres'][0] if p['destinos_nombres'] else p['nombre'] %}
+                                        <tr>
+                                            <td>
+                                                <div class="va-row-thumb-wrap">
+                                                    <img data-destino-nombre="{{ pnombre_foto | e }}"
+                                                         data-destino-ubicacion=""
+                                                         data-destino-descripcion="{{ p['nombre'] | e }}"
+                                                         src="" alt="{{ p['nombre'] }}"
+                                                         class="va-row-thumb" loading="lazy">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="fw-semibold" style="color:var(--va-night);">
+                                                    {{ p['nombre'] }}
+                                                </div>
+                                                <div class="va-row-desc">
+                                                    {{ p['destinos_nombres']|join(', ') or '—' }}
+                                                </div>
+                                            </td>
+                                            <td class="va-row-dates">
+                                                <i class="bi bi-calendar-event me-1 text-muted"></i>
+                                                {{ p['fecha_inicio'] }}<br>
+                                                <span class="text-muted">al {{ p['fecha_fin'] }}</span>
+                                            </td>
+                                            <td>
+                                                {% if p['cupos'] > 0 %}
+                                                <span class="va-badge-available">
+                                                    <i class="bi bi-check-circle-fill me-1"></i>{{ p['cupos'] }}
+                                                </span>
+                                                {% else %}
+                                                <span class="va-badge-sold">
+                                                    <i class="bi bi-x-circle-fill me-1"></i>Agotado
+                                                </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="va-badge-price">
+                                                    ${{ "{:,.0f}".format(p['precio_total']) }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="5" class="va-empty-row">
+                                                <i class="bi bi-box-seam fs-2 d-block mb-2 opacity-25"></i>
+                                                Sin paquetes publicados todavía.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ──────────────────────────────────────────────────
+                 3. RESERVAS
+                 ────────────────────────────────────────────────── -->
+            <div class="tab-pane fade {% if active_tab == 'reservas' %}show active{% endif %}"
+                 id="tab-reservas" role="tabpanel">
+                <div class="va-table-card">
+                    <div class="va-table-card-header">
+                        <div>
+                            <div class="va-table-card-title">
+                                <i class="bi bi-receipt-cutoff me-2" style="color:#2563eb;"></i>
+                                Historial de Reservas
+                            </div>
+                            <div class="va-table-card-sub">{{ reservas|length }} reservas registradas</div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table va-table2 mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Viajero</th>
+                                    <th>Paquete</th>
+                                    <th>Personas</th>
+                                    <th>Monto</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in reservas %}
+                                <tr>
+                                    <td>
+                                        <span class="va-id-badge">#{{ r['id_reserva'] }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold" style="color:var(--va-night);">
+                                            {{ r['nombre_cliente'] }}
+                                        </div>
+                                        <div class="va-row-desc">{{ r['email_cliente'] }}</div>
+                                    </td>
+                                    <td class="fw-semibold">{{ r['nombre_paquete'] }}</td>
+                                    <td>
+                                        <span class="va-badge-pax">
+                                            <i class="bi bi-person-fill me-1"></i>{{ r['cantidad_personas'] }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="va-badge-price">
+                                            ${{ "{:,.0f}".format(r['monto_total']) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if r['estado'] == 'confirmada' %}
+                                        <span class="va-badge-available">
+                                            <i class="bi bi-check-circle-fill me-1"></i>Confirmada
+                                        </span>
+                                        {% else %}
+                                        <span class="va-badge-cancelled">
+                                            <i class="bi bi-x-circle-fill me-1"></i>Cancelada
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="va-empty-row">
+                                        <i class="bi bi-receipt fs-2 d-block mb-2 opacity-25"></i>
+                                        Sin reservas registradas todavía.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ──────────────────────────────────────────────────
+                 4. EQUIPO / USUARIOS
+                 ────────────────────────────────────────────────── -->
+            <div class="tab-pane fade {% if active_tab == 'usuarios' %}show active{% endif %}"
+                 id="tab-usuarios" role="tabpanel">
+
+                <div class="va-info-banner mb-4">
+                    <i class="bi bi-people-fill va-info-banner-icon"></i>
+                    <div class="small">
+                        <strong>Gestión de acceso:</strong>
+                        Puedes promover cualquier cuenta al rol de
+                        <strong>Administrador Operativo</strong> para que supervise
+                        catálogos y reservas, o dar de baja cuentas de viajeros y
+                        administradores operativos.
+                        La cuenta del <strong>Administrador Principal</strong>
+                        está protegida y no puede eliminarse.
+                    </div>
+                </div>
+
+                <div class="va-table-card">
+                    <div class="va-table-card-header">
+                        <div>
+                            <div class="va-table-card-title">
+                                <i class="bi bi-person-gear me-2" style="color:#e11d48;"></i>
+                                Equipo y Accesos
+                            </div>
+                            <div class="va-table-card-sub">{{ usuarios|length }} cuentas registradas</div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table va-table2 mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Usuario</th>
+                                    <th>Rol actual</th>
+                                    <th>Cambiar rol</th>
+                                    <th class="text-end">Dar de baja</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in usuarios %}
+                                {% set es_principal    = (u['email'] == email_principal or u['nivel_acceso'] == 'PRINCIPAL') %}
+                                {% set es_sesion_actual = (u['id_usuario'] == session.get('usuario_id')) %}
+                                <tr>
+                                    <td>
+                                        <span class="va-id-badge">#{{ u['id_usuario'] }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold" style="color:var(--va-night);">
+                                            {{ u['nombre'] }}
+                                        </div>
+                                        <div class="va-row-desc">{{ u['email'] }}</div>
+                                    </td>
+                                    <td>
+                                        {% if es_principal %}
+                                        <span class="va-role-pill-gold">
+                                            <i class="bi bi-shield-lock-fill me-1"></i>Admin Principal
+                                        </span>
+                                        {% elif u['rol'] == 'administrador' %}
+                                        <span class="va-role-pill-teal">
+                                            <i class="bi bi-person-badge-fill me-1"></i>Admin Operativo
+                                        </span>
+                                        {% else %}
+                                        <span class="va-role-pill-grey">
+                                            <i class="bi bi-person me-1"></i>Viajero
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if es_principal or es_sesion_actual %}
+                                        <span class="text-muted small">
+                                            <i class="bi bi-lock-fill me-1"></i>Protegido
+                                        </span>
+                                        {% else %}
+                                        <form method="POST"
+                                              action="{{ url_for('admin_cambiar_rol', id_usuario=u['id_usuario']) }}"
+                                              class="d-inline-flex gap-2 align-items-center">
+                                            <select name="nuevo_rol"
+                                                    class="form-select form-select-sm va-select-sm">
+                                                <option value="cliente"
+                                                        {% if u['rol'] == 'cliente' %}selected{% endif %}>
+                                                    Viajero
+                                                </option>
+                                                <option value="administrador"
+                                                        {% if u['rol'] == 'administrador' %}selected{% endif %}>
+                                                    Admin Operativo
+                                                </option>
+                                            </select>
+                                            <button type="submit"
+                                                    class="btn btn-va-primary btn-sm rounded-pill px-3">
+                                                Aplicar
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if es_principal %}
+                                        <span class="va-badge-locked">
+                                            <i class="bi bi-shield-fill-check me-1"></i>Protegido
+                                        </span>
+                                        {% elif es_sesion_actual %}
+                                        <span class="va-badge-session">
+                                            <i class="bi bi-person-check me-1"></i>Sesión activa
+                                        </span>
+                                        {% else %}
+                                        <form method="POST"
+                                              action="{{ url_for('admin_eliminar_usuario', id_usuario=u['id_usuario']) }}"
+                                              data-nombre="{{ u['nombre'] }}"
+                                              onsubmit="return confirmarEliminacion(this, 'al usuario');">
+                                            <button type="submit"
+                                                    class="va-btn-action va-btn-delete">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /tab-content -->
+    </div><!-- /va-admin-body -->
+</div><!-- /va-admin-wrap -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Precio calculado de paquete ─────────────────────────── */
+function calcularPrecioPaquete() {
+    let total = 0;
+    document.querySelectorAll('.check-destino-paquete:checked').forEach(chk => {
+        total += parseFloat(chk.dataset.costo) || 0;
+    });
+    document.getElementById('precioTotalPaquete').textContent =
+        '$' + total.toLocaleString('es-CL');
+}
+
+/* ── Confirmación de eliminación ────────────────────────── */
+function confirmarEliminacion(form, tipo) {
+    const nombre = form.dataset.nombre || '';
+    return confirm('¿Eliminar definitivamente ' + tipo + ' "' + nombre + '"? Esta acción no puede deshacerse.');
+}
+
+/* ── Preview fotográfico en tiempo real ─────────────────── */
+document.addEventListener('DOMContentLoaded', function () {
+
+    /* Conectar vaVincularPreview si el script ya cargó */
+    if (typeof vaVincularPreview === 'function') {
+        vaVincularPreview(
+            'nuevoDestinoNombre',
+            'nuevoDestinoUbicacion',
+            'nuevoDestinoDesc',
+            'previewNuevoDestino'
+        );
+    }
+
+    /* Actualizar overlay de texto con el nombre que escribe el admin */
+    const inNombre     = document.getElementById('nuevoDestinoNombre');
+    const overlayLabel = document.getElementById('previewNuevoDestinoLabel');
+    if (inNombre && overlayLabel) {
+        inNombre.addEventListener('input', function () {
+            overlayLabel.textContent = this.value.trim()
+                ? this.value.trim()
+                : 'Escribe el nombre para previsualizar';
+            overlayLabel.style.opacity = this.value.trim() ? '0.5' : '1';
+        });
+    }
+});
+
+/* ── Chart.js: Resumen financiero ───────────────────────── */
+(function () {
+    const ctxBar = document.getElementById('chartIngresos');
+    if (!ctxBar) return;
+
+    const ingresos      = {{ kpis['ingresos'] | float }};
+    const activas       = {{ kpis['reservas_activas'] }};
+    const total         = {{ reservas | length }};
+    const canceladas    = total - activas;
+
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: ['Ingresos CLP', 'Confirmadas', 'Canceladas'],
+            datasets: [{
+                data: [ingresos, activas, canceladas],
+                backgroundColor: [
+                    'rgba(13,148,136,0.80)',
+                    'rgba(37,99,235,0.78)',
+                    'rgba(225,29,72,0.70)'
+                ],
+                borderColor: [
+                    'rgba(13,148,136,1)',
+                    'rgba(37,99,235,1)',
+                    'rgba(225,29,72,1)'
+                ],
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ctx.dataIndex === 0
+                            ? ' $' + ctx.parsed.y.toLocaleString('es-CL')
+                            : ' ' + ctx.parsed.y
+                    }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 11 } } },
+                x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+        }
+    });
+}());
+
+/* ── Chart.js: Distribución de cupos ────────────────────── */
+(function () {
+    const ctxPie = document.getElementById('chartCupos');
+    if (!ctxPie) return;
+
+    const paquetesData = [
+        {% for p in paquetes %}
+        { nombre: {{ p['nombre'] | tojson }}, cupos: {{ p['cupos'] }} }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    if (!paquetesData.length) {
+        ctxPie.closest('.va-chart-card2').insertAdjacentHTML(
+            'beforeend',
+            '<p class="text-muted text-center small mt-3">Sin paquetes registrados.</p>'
+        );
+        return;
+    }
+
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: paquetesData.map(p => p.nombre),
+            datasets: [{
+                data: paquetesData.map(p => p.cupos),
+                backgroundColor: [
+                    'rgba(13,148,136,0.82)','rgba(37,99,235,0.78)',
+                    'rgba(217,119,6,0.82)','rgba(139,92,246,0.76)',
+                    'rgba(225,29,72,0.72)','rgba(16,185,129,0.82)'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '58%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { font: { size: 11 }, padding: 14 }
+                }
+            }
+        }
+    });
+}());
+</script>
+{% endblock %}

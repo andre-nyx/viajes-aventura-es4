@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+{% block title %}Portal del Viajero | Viajes Aventura{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- ── BANNER FOTOGRÁFICO DE BIENVENIDA ─────────────────── -->
+    <div class="va-client-banner mb-4">
+        <div class="row align-items-center g-3" style="position:relative;z-index:1;">
+            <div class="col-md-7">
+                <div class="va-eyebrow" style="color:#5eead4;">Catálogo Oficial · Temporada 2026 – 2027</div>
+                <h1 class="h3 fw-bold mb-1 font-display text-white">
+                    Hola, {{ session.get('usuario_nombre') }} <span style="font-weight:400;">👋</span>
+                </h1>
+                <p style="color:rgba(255,255,255,0.65);margin-bottom:0;font-size:0.95rem;">
+                    Explora nuestros paquetes, conoce los destinos y administra tus reservas activas.
+                </p>
+            </div>
+            <div class="col-md-5 text-md-end">
+                <div class="d-inline-flex align-items-center gap-3 px-4 py-3 rounded-3"
+                     style="background:rgba(255,255,255,0.12);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.18);">
+                    <i class="bi bi-ticket-perforated-fill fs-2 text-warning"></i>
+                    <div class="text-start text-white">
+                        <div style="font-size:0.75rem;opacity:0.65;text-transform:uppercase;letter-spacing:0.07em;">Mis reservas</div>
+                        <div class="h3 fw-bold mb-0 font-display">{{ mis_reservas|length }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── PESTAÑAS PÍLDORA ─────────────────────────────────── -->
+    <ul class="nav nav-pills va-nav-pills p-2 rounded-3 border mb-4 shadow-sm"
+        id="clienteTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="paquetes-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-paquetes" type="button" role="tab">
+                <i class="bi bi-luggage-fill me-1"></i>Paquetes
+                <span class="badge bg-secondary-subtle text-secondary ms-1 rounded-pill">{{ paquetes|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="destinos-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-destinos" type="button" role="tab">
+                <i class="bi bi-geo-alt-fill me-1"></i>Destinos
+                <span class="badge bg-secondary-subtle text-secondary ms-1 rounded-pill">{{ destinos|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="reservas-tab"
+                    data-bs-toggle="pill" data-bs-target="#tab-reservas" type="button" role="tab">
+                <i class="bi bi-journal-check me-1"></i>Mis Reservas
+                <span class="badge bg-secondary-subtle text-secondary ms-1 rounded-pill">{{ mis_reservas|length }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="clienteTabsContent">
+
+        <!-- ════════════════════════════════════════════════════
+             PESTAÑA 1: PAQUETES DISPONIBLES
+             ════════════════════════════════════════════════════ -->
+        <div class="tab-pane fade show active" id="tab-paquetes" role="tabpanel">
+
+            <!-- Buscador + filtro de precio -->
+            <div class="va-card p-3 mb-4">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label mb-1">
+                            <i class="bi bi-search text-muted me-1"></i>Buscar por nombre o destino
+                        </label>
+                        <input type="text" id="filtroBusqueda" class="form-control"
+                               placeholder="Ej. Patagonia, Atacama, Rapa Nui…"
+                               oninput="aplicarFiltros()">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1">
+                            <i class="bi bi-currency-dollar text-muted me-1"></i>Precio máximo por persona
+                        </label>
+                        <input type="number" id="filtroMaxPrecio" class="form-control"
+                               placeholder="Sin límite" min="0" oninput="aplicarFiltros()">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-va-outline-dark w-100 rounded-pill"
+                                onclick="limpiarFiltros()">
+                            <i class="bi bi-x-circle me-1"></i>Limpiar Filtros
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {% if not paquetes %}
+            <div class="va-card p-5 text-center">
+                <div style="font-size:3rem;margin-bottom:1rem;">🗓️</div>
+                <h3 class="h5 fw-bold font-display">No hay paquetes disponibles en este momento</h3>
+                <p class="text-muted mb-0">Nuestro equipo está preparando nuevas salidas. Vuelve pronto.</p>
+            </div>
+
+            {% else %}
+            <div id="sinResultados" class="va-card p-4 text-center d-none">
+                <i class="bi bi-search fs-2 text-muted opacity-50 mb-2 d-block"></i>
+                <p class="text-muted mb-0">Ningún paquete coincide con tu búsqueda. Ajusta los filtros.</p>
+            </div>
+
+            <div class="row g-4" id="gridPaquetes">
+                {% for p in paquetes %}
+                {# Destino principal para resolver imagen #}
+                {% set dp = p['destinos_lista'][0] if p.get('destinos_lista') else {} %}
+                {% set img_nombre    = dp.get('nombre',    p['nombre']) %}
+                {% set img_ubicacion = dp.get('ubicacion', '') %}
+                <div class="col-md-6 col-lg-4 tarjeta-paquete"
+                     data-texto="{{ p['nombre']|lower }} {% for d in p['destinos_lista'] %}{{ d['nombre']|lower }} {{ d['ubicacion']|lower }} {% endfor %}"
+                     data-precio="{{ p['precio_total'] }}">
+                    <div class="va-pkg-card h-100">
+                        <div class="va-pkg-img">
+                            <img data-destino-nombre="{{ img_nombre | e }}"
+                                 data-destino-ubicacion="{{ img_ubicacion | e }}"
+                                 data-destino-descripcion="{{ p['nombre'] | e }}"
+                                 src="" alt="{{ p['nombre'] }}"
+                                 loading="lazy" style="background:var(--va-night-2);">
+                        </div>
+                        <div class="va-pkg-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2 py-1 small">
+                                    <i class="bi bi-people-fill me-1"></i>{{ p['cupos'] }} cupos
+                                </span>
+                                <span class="text-muted" style="font-size:0.74rem;">Ref. #{{ p['id_paquete'] }}</span>
+                            </div>
+                            <h3 class="h5 fw-bold mb-2 font-display" style="color:var(--va-night);">{{ p['nombre'] }}</h3>
+                            <div class="d-flex align-items-center gap-1 text-muted mb-3" style="font-size:0.83rem;">
+                                <i class="bi bi-calendar-range text-primary"></i>
+                                <span>{{ p['fecha_inicio'] }} &rarr; {{ p['fecha_fin'] }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <div class="small fw-semibold text-secondary mb-1">Destinos incluidos</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for d in p['destinos_lista'] %}
+                                    <span class="badge bg-light text-dark border" style="font-size:0.72rem;font-weight:500;">
+                                        <i class="bi bi-pin-map-fill text-danger me-1"></i>{{ d['nombre'] }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted small">Itinerario general</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-auto">
+                                <div>
+                                    <div class="small text-muted">Por persona</div>
+                                    <div class="va-price-chip">${{ "{:,.0f}".format(p['precio_total']) }}</div>
+                                </div>
+                                <button type="button"
+                                        class="btn btn-va-accent"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalReservar"
+                                        data-id="{{ p['id_paquete'] }}"
+                                        data-nombre="{{ p['nombre'] }}"
+                                        data-precio="{{ p['precio_total'] }}"
+                                        data-cupos="{{ p['cupos'] }}"
+                                        onclick="prepararReserva(this)">
+                                    <i class="bi bi-bag-check me-1"></i>Reservar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             PESTAÑA 2: CATÁLOGO DE DESTINOS
+             ════════════════════════════════════════════════════ -->
+        <div class="tab-pane fade" id="tab-destinos" role="tabpanel">
+            <h2 class="h5 fw-bold mb-4 font-display" style="color:var(--va-night);">Destinos del Catálogo</h2>
+
+            {% if not destinos %}
+            <div class="va-card p-5 text-center">
+                <i class="bi bi-map fs-1 text-muted opacity-50 mb-3 d-block"></i>
+                <p class="text-muted mb-0">Aún no hay destinos publicados en el catálogo.</p>
+            </div>
+
+            {% else %}
+            <div class="row g-4">
+                {% for d in destinos %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="va-card va-card-hover h-100 d-flex flex-column overflow-hidden">
+                        <div class="va-dest-img">
+                            <img data-destino-nombre="{{ d['nombre'] | e }}"
+                                 data-destino-ubicacion="{{ d['ubicacion'] | e }}"
+                                 data-destino-descripcion="{{ d['descripcion'] | default('', true) | e }}"
+                                 src="" alt="{{ d['nombre'] }}"
+                                 loading="lazy" style="background:var(--va-night-2);">
+                        </div>
+                        <div class="p-4 flex-grow-1 d-flex flex-column">
+                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-2 py-1 small mb-2" style="align-self:flex-start;">
+                                <i class="bi bi-geo-alt-fill me-1"></i>{{ d['ubicacion'] }}
+                            </span>
+                            <h3 class="h5 fw-bold mt-1 mb-2 font-display" style="color:var(--va-night);">{{ d['nombre'] }}</h3>
+                            <p class="text-muted small mb-3 flex-grow-1">
+                                {{ d['descripcion'] or 'Destino turístico certificado por Viajes Aventura.' }}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-auto">
+                                <span class="text-muted small">Tarifa base por persona</span>
+                                <span class="va-price-chip">${{ "{:,.0f}".format(d['costo']) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             PESTAÑA 3: MIS RESERVAS
+             ════════════════════════════════════════════════════ -->
+        <div class="tab-pane fade" id="tab-reservas" role="tabpanel">
+            <h2 class="h5 fw-bold mb-4 font-display" style="color:var(--va-night);">Historial de Reservas</h2>
+
+            {% if not mis_reservas %}
+            <div class="va-card p-5 text-center">
+                <div style="width:70px;height:70px;background:var(--va-teal-soft);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;font-size:2rem;">🎫</div>
+                <h3 class="h5 fw-bold font-display">Todavía no tienes reservas</h3>
+                <p class="text-muted mb-4">Selecciona un paquete en la primera pestaña y realiza tu primera reserva.</p>
+                <button class="btn btn-va-primary px-5" onclick="document.getElementById('paquetes-tab').click();">
+                    <i class="bi bi-luggage-fill me-2"></i>Ver Paquetes
+                </button>
+            </div>
+
+            {% else %}
+            <div class="va-table-wrapper">
+                <div class="table-responsive">
+                    <table class="table va-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Reserva</th>
+                                <th>Paquete Turístico</th>
+                                <th>Viajeros</th>
+                                <th>Monto Total</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in mis_reservas %}
+                            <tr>
+                                <td><span class="fw-bold" style="color:var(--va-night);">#{{ r['id_reserva'] }}</span></td>
+                                <td><div class="fw-semibold">{{ r['nombre_paquete'] }}</div></td>
+                                <td><i class="bi bi-person-fill text-muted me-1"></i>{{ r['cantidad_personas'] }}</td>
+                                <td><span class="fw-bold" style="color:var(--va-teal-dark);">${{ "{:,.0f}".format(r['monto_total']) }}</span></td>
+                                <td>
+                                    {% if r['estado'] == 'confirmada' %}
+                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-3 py-1">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Confirmada
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-3 py-1">
+                                        <i class="bi bi-x-circle-fill me-1"></i>Cancelada
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if r['estado'] == 'confirmada' %}
+                                    <form method="POST"
+                                          action="{{ url_for('cancelar_reserva_cliente', id_reserva=r['id_reserva']) }}"
+                                          data-reserva="{{ r['id_reserva'] }}"
+                                          onsubmit="return confirmarCancelacion(this);">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                            <i class="bi bi-x-lg me-1"></i>Cancelar
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL DE COTIZACIÓN EN VIVO
+     ══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="modalReservar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header" style="background:var(--va-night);border-radius:20px 20px 0 0;">
+                <h5 class="modal-title fw-bold text-white font-display">
+                    <i class="bi bi-ticket-detailed-fill me-2 text-warning"></i>Confirmar Reserva
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="POST" action="{{ url_for('reservar_paquete') }}">
+                <div class="modal-body p-4">
+                    <input type="hidden" name="id_paquete" id="modalIdPaquete">
+                    <div class="p-3 rounded-3 mb-4" style="background:var(--va-teal-soft);border:1px solid rgba(13,148,136,0.2);">
+                        <div class="small text-muted mb-1">Paquete seleccionado</div>
+                        <div class="h5 fw-bold mb-1 font-display" id="modalNombrePaquete" style="color:var(--va-night);">—</div>
+                        <div class="small" style="color:var(--va-teal-dark);">
+                            Tarifa: <strong id="modalPrecioUnitario">$0</strong> por persona ·
+                            Cupos: <strong id="modalCuposMax">0</strong>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="modalCantidadPersonas" class="form-label">
+                            <i class="bi bi-people me-1"></i>Cantidad de viajeros
+                        </label>
+                        <input type="number" class="form-control" id="modalCantidadPersonas"
+                               name="cantidad_personas" min="1" value="1" required
+                               oninput="recalcularTotal()">
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-3 rounded-3"
+                         style="background:var(--va-emerald-soft);border:1px solid rgba(5,150,105,0.2);">
+                        <span class="fw-semibold" style="color:var(--va-night);">Total estimado:</span>
+                        <span class="font-display fw-bold" style="font-size:1.6rem;color:var(--va-emerald);"
+                              id="modalTotalPagar">$0</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-va-outline-dark rounded-pill px-4" data-bs-dismiss="modal">Volver</button>
+                    <button type="submit" class="btn btn-va-accent rounded-pill px-5">
+                        <i class="bi bi-check2-circle me-1"></i>Confirmar Reserva
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let precioActual = 0;
+
+function prepararReserva(btn) {
+    precioActual = parseFloat(btn.dataset.precio);
+    const cupos  = parseInt(btn.dataset.cupos, 10);
+    document.getElementById('modalIdPaquete').value           = btn.dataset.id;
+    document.getElementById('modalNombrePaquete').textContent = btn.dataset.nombre;
+    document.getElementById('modalPrecioUnitario').textContent = '$' + precioActual.toLocaleString('es-CL');
+    document.getElementById('modalCuposMax').textContent       = cupos;
+    const inp = document.getElementById('modalCantidadPersonas');
+    inp.max = cupos; inp.value = 1;
+    recalcularTotal();
+}
+
+function recalcularTotal() {
+    const c = parseInt(document.getElementById('modalCantidadPersonas').value, 10) || 0;
+    document.getElementById('modalTotalPagar').textContent = '$' + (precioActual * c).toLocaleString('es-CL');
+}
+
+function aplicarFiltros() {
+    const txt = document.getElementById('filtroBusqueda').value.toLowerCase().trim();
+    const max = parseFloat(document.getElementById('filtroMaxPrecio').value) || Infinity;
+    let v = 0;
+    document.querySelectorAll('.tarjeta-paquete').forEach(c => {
+        const ok = (c.dataset.texto||'').toLowerCase().includes(txt) && parseFloat(c.dataset.precio||0) <= max;
+        c.style.display = ok ? '' : 'none';
+        if (ok) v++;
+    });
+    const sr = document.getElementById('sinResultados');
+    if (sr) sr.classList.toggle('d-none', v > 0);
+}
+
+function limpiarFiltros() {
+    document.getElementById('filtroBusqueda').value = '';
+    document.getElementById('filtroMaxPrecio').value = '';
+    document.querySelectorAll('.tarjeta-paquete').forEach(c => c.style.display = '');
+    const sr = document.getElementById('sinResultados');
+    if (sr) sr.classList.add('d-none');
+}
+
+function confirmarCancelacion(form) {
+    return confirm('¿Cancelar la reserva #' + form.dataset.reserva + '? Los cupos volverán a estar disponibles.');
+}
+
+/* Forzar carga de imágenes al mostrar cualquier pestaña (Bootstrap) */
+document.addEventListener('shown.bs.tab', function () {
+    if (typeof vaInicializarImagenes === 'function') {
+        requestAnimationFrame(vaInicializarImagenes);
+    }
+});
+</script>
+{% endblock %}

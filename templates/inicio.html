@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+{% block title %}Viajes Aventura | Expediciones y Turismo de Alto Nivel{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════════════════════
+     HERO — PORTADA INMERSIVA (mín. 94vh)
+     ══════════════════════════════════════════════════════════ -->
+<section class="va-hero">
+    <div class="va-hero-bg"></div>
+    <div class="va-hero-overlay"></div>
+
+    <div class="container va-hero-content">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <div class="va-hero-badge">
+                    <i class="bi bi-stars text-warning"></i>
+                    Agencia Certificada · Temporada 2026 – 2027
+                </div>
+                <h1 class="va-hero-title">
+                    Descubre<br>
+                    <span class="accent">el mundo</span><br>
+                    con quienes<br>
+                    <span class="accent-gold">lo conocen.</span>
+                </h1>
+                <p class="va-hero-subtitle">
+                    Paquetes turísticos diseñados a medida, reserva online en minutos y atención personalizada durante cada etapa de tu aventura.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="#paquetes" class="btn btn-va-accent btn-lg px-5">
+                        <i class="bi bi-compass me-2"></i>Explorar Paquetes
+                    </a>
+                    <a href="{{ url_for('login') }}" class="btn btn-va-outline btn-lg px-5">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+                    </a>
+                </div>
+                <div class="va-hero-stats">
+                    <div><div class="va-hero-stat-num">+120</div><div class="va-hero-stat-label">Destinos</div></div>
+                    <div><div class="va-hero-stat-num">98%</div><div class="va-hero-stat-label">Satisfacción</div></div>
+                    <div><div class="va-hero-stat-num">+5K</div><div class="va-hero-stat-label">Viajeros</div></div>
+                    <div><div class="va-hero-stat-num">12</div><div class="va-hero-stat-label">Años</div></div>
+                </div>
+            </div>
+
+            <!-- Widget búsqueda (desktop) -->
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="va-hero-search">
+                    <div class="va-hero-search-title">
+                        <i class="bi bi-search text-teal"></i>¿A dónde quieres ir?
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50" style="font-size:0.78rem;">Destino o paquete</label>
+                        <input type="text" class="form-control" placeholder="Ej. Patagonia, Atacama, Rapa Nui…">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label text-white-50" style="font-size:0.78rem;">Fecha de salida</label>
+                            <input type="date" class="form-control">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-white-50" style="font-size:0.78rem;">Viajeros</label>
+                            <select class="form-select">
+                                <option>1 persona</option><option>2 personas</option>
+                                <option>3-5 personas</option><option>Grupo +6</option>
+                            </select>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('login') }}?tab=registro" class="btn btn-va-primary w-100">
+                        <i class="bi bi-arrow-right-circle me-2"></i>Consultar Disponibilidad
+                    </a>
+                    <p class="text-center mt-3 mb-0" style="font-size:0.76rem;color:rgba(255,255,255,0.35);">
+                        <i class="bi bi-lock-fill me-1"></i>Reserva segura · Sin cargos ocultos
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);z-index:3;text-align:center;animation:va-bounce 2s infinite;">
+        <i class="bi bi-chevron-down text-white" style="opacity:0.45;font-size:1.3rem;"></i>
+    </div>
+</section>
+
+<style>
+@keyframes va-bounce {
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%{transform:translateX(-50%) translateY(8px);}
+}
+</style>
+
+<hr class="va-section-divider">
+
+<!-- ══════════════════════════════════════════════════════════
+     DESTINOS IMPERDIBLES — sección arena cálida
+     ══════════════════════════════════════════════════════════ -->
+<section id="destinos" style="padding:6rem 0;background:var(--va-bg);">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="va-eyebrow justify-content-center">Destinos Destacados</div>
+            <h2 class="va-section-title mx-auto" style="max-width:580px;">
+                Paisajes que transforman<br>cada viaje en un recuerdo
+            </h2>
+            <p class="va-section-subtitle mx-auto mt-3">
+                Desde los desiertos del norte hasta los glaciares del sur, los destinos más extraordinarios de América del Sur y el mundo.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Torres del Paine — grande -->
+            <div class="col-md-6 col-lg-8">
+                <div class="va-gallery-card" style="aspect-ratio:16/9;">
+                    <img data-destino-nombre="Torres del Paine"
+                         data-destino-ubicacion="Patagonia, Chile"
+                         data-destino-descripcion="Parque nacional glaciares cordillera"
+                         src="" alt="Torres del Paine, Patagonia" loading="lazy"
+                         style="background:var(--va-night-2);width:100%;height:100%;object-fit:cover;">
+                    <div class="va-gallery-overlay">
+                        <div class="va-gallery-label"><i class="bi bi-geo-alt-fill me-1"></i>Patagonia, Chile</div>
+                        <div class="va-gallery-name" style="font-size:1.5rem;">Torres del Paine</div>
+                        <div class="va-gallery-price">Desde $890.000 por persona · 7 días</div>
+                        <div class="va-gallery-cta">
+                            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-sm btn-va-primary rounded-pill px-4">
+                                <i class="bi bi-arrow-right me-1"></i>Ver Paquetes
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Atacama -->
+            <div class="col-md-6 col-lg-4">
+                <div class="va-gallery-card" style="aspect-ratio:3/4;">
+                    <img data-destino-nombre="Desierto de Atacama"
+                         data-destino-ubicacion="Atacama, Chile"
+                         data-destino-descripcion="San Pedro de Atacama desierto salar altiplano"
+                         src="" alt="Desierto de Atacama" loading="lazy"
+                         style="background:var(--va-night-2);width:100%;height:100%;object-fit:cover;">
+                    <div class="va-gallery-overlay">
+                        <div class="va-gallery-label"><i class="bi bi-geo-alt-fill me-1"></i>Atacama, Chile</div>
+                        <div class="va-gallery-name">Desierto de Atacama</div>
+                        <div class="va-gallery-price">Desde $620.000 por persona</div>
+                        <div class="va-gallery-cta">
+                            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-sm btn-va-primary rounded-pill px-3">
+                                <i class="bi bi-arrow-right me-1"></i>Explorar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Isla de Pascua -->
+            <div class="col-md-6 col-lg-4">
+                <div class="va-gallery-card">
+                    <img data-destino-nombre="Isla de Pascua"
+                         data-destino-ubicacion="Chile"
+                         data-destino-descripcion="Rapa Nui moai Polinesia"
+                         src="" alt="Isla de Pascua" loading="lazy"
+                         style="background:var(--va-night-2);width:100%;height:100%;object-fit:cover;">
+                    <div class="va-gallery-overlay">
+                        <div class="va-gallery-label"><i class="bi bi-geo-alt-fill me-1"></i>Chile</div>
+                        <div class="va-gallery-name">Isla de Pascua</div>
+                        <div class="va-gallery-price">Desde $1.450.000 por persona</div>
+                        <div class="va-gallery-cta">
+                            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-sm btn-va-primary rounded-pill px-3">
+                                <i class="bi bi-arrow-right me-1"></i>Explorar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lagos del Sur -->
+            <div class="col-md-6 col-lg-4">
+                <div class="va-gallery-card">
+                    <img data-destino-nombre="Lagos del Sur"
+                         data-destino-ubicacion="Los Lagos, Chile"
+                         data-destino-descripcion="Lago Llanquihue Puerto Varas sur Chile"
+                         src="" alt="Lagos del Sur de Chile" loading="lazy"
+                         style="background:var(--va-night-2);width:100%;height:100%;object-fit:cover;">
+                    <div class="va-gallery-overlay">
+                        <div class="va-gallery-label"><i class="bi bi-geo-alt-fill me-1"></i>Los Lagos, Chile</div>
+                        <div class="va-gallery-name">Lagos del Sur</div>
+                        <div class="va-gallery-price">Desde $780.000 por persona</div>
+                        <div class="va-gallery-cta">
+                            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-sm btn-va-primary rounded-pill px-3">
+                                <i class="bi bi-arrow-right me-1"></i>Explorar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cancún -->
+            <div class="col-md-6 col-lg-4">
+                <div class="va-gallery-card">
+                    <img data-destino-nombre="Cancún"
+                         data-destino-ubicacion="Quintana Roo, México"
+                         data-destino-descripcion="Riviera Maya playa caribe tropical"
+                         src="" alt="Cancún y Riviera Maya" loading="lazy"
+                         style="background:var(--va-night-2);width:100%;height:100%;object-fit:cover;">
+                    <div class="va-gallery-overlay">
+                        <div class="va-gallery-label"><i class="bi bi-geo-alt-fill me-1"></i>Caribe</div>
+                        <div class="va-gallery-name">Cancún y Riviera Maya</div>
+                        <div class="va-gallery-price">Desde $1.350.000 por persona</div>
+                        <div class="va-gallery-cta">
+                            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-sm btn-va-primary rounded-pill px-3">
+                                <i class="bi bi-arrow-right me-1"></i>Explorar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-va-primary btn-lg px-5">
+                <i class="bi bi-compass me-2"></i>Ver Todos los Destinos
+            </a>
+        </div>
+    </div>
+</section>
+
+<hr class="va-section-divider">
+
+<!-- ══════════════════════════════════════════════════════════
+     PAQUETES TURÍSTICOS (DATOS REALES DE LA BD)
+     Sección oscura inmersiva
+     ══════════════════════════════════════════════════════════ -->
+<section id="paquetes" class="va-section-dark" style="padding:6rem 0;">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="va-eyebrow justify-content-center">Paquetes Disponibles</div>
+            <h2 class="va-section-title light mx-auto" style="max-width:520px;">
+                Todo incluido,<br>sin sorpresas
+            </h2>
+            <p class="va-section-subtitle mx-auto mt-3" style="color:rgba(255,255,255,0.60);">
+                Paquetes armados por nuestros especialistas con alojamiento, traslados y actividades seleccionadas.
+            </p>
+        </div>
+
+        {% if paquetes %}
+        <div class="row g-4">
+            {% for p in paquetes %}
+            {# Destino principal para la imagen del paquete #}
+            {% set dp = p['destinos_lista'][0] if p.get('destinos_lista') else {} %}
+            {% set img_nombre   = dp.get('nombre',   p['nombre']) %}
+            {% set img_ubicacion = dp.get('ubicacion', '') %}
+            <div class="col-md-6 col-lg-4">
+                <div class="va-pkg-card">
+                    <div class="va-pkg-img">
+                        <img data-destino-nombre="{{ img_nombre | e }}"
+                             data-destino-ubicacion="{{ img_ubicacion | e }}"
+                             data-destino-descripcion="{{ p['nombre'] | e }}"
+                             src="" alt="{{ p['nombre'] }}"
+                             loading="lazy" style="background:var(--va-night-2);">
+                    </div>
+                    <div class="va-pkg-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill px-2 py-1 small">
+                                <i class="bi bi-people-fill me-1"></i>{{ p['cupos'] }} cupos
+                            </span>
+                            <span class="text-muted" style="font-size:0.74rem;">Ref. #{{ p['id_paquete'] }}</span>
+                        </div>
+                        <h3 class="h5 fw-bold mb-2 font-display" style="color:var(--va-night);">{{ p['nombre'] }}</h3>
+                        <div class="d-flex align-items-center gap-1 text-muted mb-3" style="font-size:0.83rem;">
+                            <i class="bi bi-calendar-range text-primary"></i>
+                            <span>{{ p['fecha_inicio'] }} &rarr; {{ p['fecha_fin'] }}</span>
+                        </div>
+                        {% if p.get('destinos_lista') %}
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            {% for d in p['destinos_lista'] %}
+                            <span class="badge bg-light text-dark border" style="font-size:0.72rem;font-weight:500;">
+                                <i class="bi bi-pin-map-fill text-danger me-1"></i>{{ d['nombre'] }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+                            <div>
+                                <div style="font-size:0.7rem;color:var(--va-muted);text-transform:uppercase;letter-spacing:0.07em;">Por persona</div>
+                                <div class="va-pkg-price">${{ "{:,.0f}".format(p['precio_total']) }}</div>
+                            </div>
+                            <a href="{{ url_for('login') }}" class="btn btn-va-accent btn-sm rounded-pill px-3">
+                                <i class="bi bi-bag-check me-1"></i>Reservar
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="text-center py-5 px-4"
+                     style="background:rgba(255,255,255,0.06);border-radius:var(--va-radius-lg);border:1px solid rgba(255,255,255,0.12);">
+                    <div style="font-size:3rem;margin-bottom:1rem;">🗓️</div>
+                    <h3 class="h5 fw-bold font-display text-white">Próximas salidas en preparación</h3>
+                    <p style="color:rgba(255,255,255,0.55);font-size:0.9rem;margin-bottom:1.5rem;">
+                        Nuestro equipo está armando los paquetes para la próxima temporada. Regístrate para ser el primero en enterarte.
+                    </p>
+                    <a href="{{ url_for('login') }}?tab=registro" class="btn btn-va-accent px-5">
+                        <i class="bi bi-bell me-2"></i>Notificarme
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<hr class="va-section-divider">
+
+<!-- ══════════════════════════════════════════════════════════
+     BENEFICIOS — sección arena cálida
+     ══════════════════════════════════════════════════════════ -->
+<section id="nosotros" style="padding:6rem 0;background:var(--va-bg);">
+    <div class="container">
+        <div class="row align-items-center g-5 mb-5">
+            <div class="col-lg-5">
+                <div class="va-eyebrow">¿Por qué elegirnos?</div>
+                <h2 class="va-section-title">
+                    Viaja con quienes<br>
+                    <em>conocen cada ruta</em><br>
+                    al detalle
+                </h2>
+                <p class="va-section-subtitle mt-3">
+                    Más de doce años organizando expediciones en Chile y el mundo. Cada paquete está diseñado para que solo te preocupes de disfrutar.
+                </p>
+                <a href="{{ url_for('login') }}?tab=registro" class="btn btn-va-accent mt-4 px-5">
+                    <i class="bi bi-person-plus me-2"></i>Comenzar Ahora
+                </a>
+            </div>
+            <div class="col-lg-7">
+                <div class="row g-4">
+                    <div class="col-sm-6">
+                        <div class="va-benefit-card">
+                            <div class="va-benefit-icon" style="background:var(--va-teal-soft);color:var(--va-teal-dark);">
+                                <i class="bi bi-shield-check"></i>
+                            </div>
+                            <h4 class="h6 fw-bold mb-2">Reserva Garantizada</h4>
+                            <p class="text-muted small mb-0">Tu cupo queda confirmado de forma inmediata. Sin esperas ni llamadas.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="va-benefit-card">
+                            <div class="va-benefit-icon" style="background:var(--va-emerald-soft);color:var(--va-emerald);">
+                                <i class="bi bi-headset"></i>
+                            </div>
+                            <h4 class="h6 fw-bold mb-2">Atención Personalizada</h4>
+                            <p class="text-muted small mb-0">Un asesor dedicado antes, durante y después de tu viaje.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="va-benefit-card">
+                            <div class="va-benefit-icon" style="background:var(--va-gold-soft);color:var(--va-amber);">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </div>
+                            <h4 class="h6 fw-bold mb-2">Cancelación Flexible</h4>
+                            <p class="text-muted small mb-0">Cancela en línea y tus cupos se restauran al instante.</p>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="va-benefit-card">
+                            <div class="va-benefit-icon" style="background:#ede9fe;color:#7c3aed;">
+                                <i class="bi bi-patch-check-fill"></i>
+                            </div>
+                            <h4 class="h6 fw-bold mb-2">Guías Certificados</h4>
+                            <p class="text-muted small mb-0">Nuestros guías tienen certificación nacional y experiencia de campo.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     CTA FINAL
+     ══════════════════════════════════════════════════════════ -->
+<section class="va-cta-section">
+    <div class="container text-center text-white position-relative" style="z-index:1;">
+        <div class="va-eyebrow justify-content-center" style="color:#5eead4;">Comienza hoy</div>
+        <h2 class="va-section-title light mb-3" style="max-width:580px;margin:0 auto;">
+            ¿Listo para tu próxima gran aventura?
+        </h2>
+        <p style="color:rgba(255,255,255,0.58);max-width:480px;margin:0 auto 2.5rem;line-height:1.65;font-size:1.05rem;">
+            Crea tu cuenta gratis, explora los paquetes disponibles y reserva en pocos clics.
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-3">
+            <a href="{{ url_for('login') }}?tab=registro" class="btn btn-va-accent btn-lg px-5">
+                <i class="bi bi-person-plus me-2"></i>Crear Cuenta Gratis
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-va-outline btn-lg px-5">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Ya tengo cuenta
+            </a>
+        </div>
+        <div class="d-flex justify-content-center align-items-center gap-4 mt-5 flex-wrap"
+             style="color:rgba(255,255,255,0.38);font-size:0.8rem;">
+            <span><i class="bi bi-lock-fill me-1"></i>Pago seguro</span>
+            <span><i class="bi bi-check2-circle me-1"></i>Reserva confirmada</span>
+            <span><i class="bi bi-award me-1"></i>Agencia certificada</span>
+            <span><i class="bi bi-telephone me-1"></i>Soporte 24/7</span>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
