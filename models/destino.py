@@ -1,17 +1,22 @@
-from database.conexion import obtener_conexion
+from database.conexion import ConexionDB
 
 class Destino:
-    def __init__(self, id_destino, nombre, ubicacion, descripcion, costo):
+
+    def __init__(self, id_destino=None, nombre="",
+                 ubicacion="", descripcion="", costo=0):
+
+        # Atributos privados
         self.__id = id_destino
         self.__nombre = nombre
         self.__ubicacion = ubicacion
         self.__descripcion = descripcion
         self.__costo = costo
 
-    #GETTERS
+    # GETTERS
+
     def get_id(self):
         return self.__id
-    
+
     def get_nombre(self):
         return self.__nombre
 
@@ -24,69 +29,90 @@ class Destino:
     def get_costo(self):
         return self.__costo
 
-    #CRUD
-
+    # CREAR DESTINO
     def crear(self):
-        conexion = obtener_conexion()
-        cursor = conexion.cursor()
-        sql = """
-        INSERT INTO destinos
-        (nombre, ubicacion, descripcion, costo)
-        VALUES (?,?,?,?)
-        """
 
-        cursor.execute(sql, (
-            self.__nombre,
-            self.__ubicacion,
-            self.__descripcion,
-            self.__costo
-        ))
+        db = ConexionDB()
 
-        conexion.commit()
-        conexion.close()
+        try:
+            sql = """
+            INSERT INTO destinos
+            (nombre, ubicacion, descripcion, costo)
+            VALUES (%s, %s, %s, %s)
+            """
 
+            nuevo_id = db.ejecutar(
+                sql,
+                (
+                    self.__nombre,
+                    self.__ubicacion,
+                    self.__descripcion,
+                    self.__costo
+                )
+            )
+
+            self.__id = nuevo_id
+
+            return nuevo_id
+
+        finally:
+            db.cerrar()
+
+    # LISTA DESTINOS
     @staticmethod
     def listar_todos():
-        conexion = obtener_conexion()
-        cursor = conexion.cursor()
 
-        cursor.execute("SELECT * FROM destinos")
-        datos = cursor.fetchall()
-        conexion.close()
-        return datos
+        db = ConexionDB()
 
+        try:
+            sql = "SELECT * FROM destinos"
+
+            return db.consultar(sql)
+
+        finally:
+            db.cerrar()
+
+    # MODIFICAR DESTINO
     def modificar(self):
-        conexion = obtener_conexion()
-        cursor = conexion.cursor()
-        sql = """
-        UPDATE destinos
-        SET nombre=?,
-            ubicacion=?,
-            descripcion=?,
-            costo=?
-        WHERE id=? 
-        """
-        cursor.execute(sql,(
-            self.__nombre,
-            self.__ubicacion,
-            self.__descripcion,
-            self.__costo,
-            self.__id
-        ))
 
-        conexion.commit()
-        conexion.close()
+        db = ConexionDB()
 
+        try:
+            sql = """
+            UPDATE destinos
+            SET nombre=%s,
+                ubicacion=%s,
+                descripcion=%s,
+                costo=%s
+            WHERE id_destino=%s
+            """
+
+            db.ejecutar(
+                sql,
+                (
+                    self.__nombre,
+                    self.__ubicacion,
+                    self.__descripcion,
+                    self.__costo,
+                    self.__id
+                )
+            )
+
+        finally:
+            db.cerrar()
+
+    # ELIMINAR DESTINO
     def eliminar(self):
 
-        conexion = obtener_conexion()
-        cursor = conexion.cursor()
+        db = ConexionDB()
 
-        cursor.execute(
-            "DELETE FROM destinos WHERE id=?",
-            (self.__id,)
-        )
+        try:
+            sql = """
+            DELETE FROM destinos
+            WHERE id_destino=%s
+            """
 
-        conexion.commit()
-        conexion.close()
-        
+            db.ejecutar(sql, (self.__id,))
+
+        finally:
+            db.cerrar()
