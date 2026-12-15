@@ -1,15 +1,18 @@
-"""Módulo de gestión transaccional de reservas según Diagrama de Clases UML."""
-
 from mysql.connector import Error
 from database.conexion import ConexionDB
 
 
 class Reserva:
-    """Gestiona las reservas de paquetes turísticos realizadas por clientes."""
-
-    def __init__(self, id_usuario: int, id_paquete: int, cantidad_personas: int,
-                 monto_total: float = 0.0, estado: str = "confirmada",
-                 id_reserva: int = None, fecha_reserva=None):
+    def __init__(
+        self,
+        id_usuario: int,
+        id_paquete: int,
+        cantidad_personas: int,
+        monto_total: float = 0.0,
+        estado: str = "confirmada",
+        id_reserva: int = None,
+        fecha_reserva=None,
+    ):
         self.__id_reserva = id_reserva
         self.__id_usuario = id_usuario
         self.__id_paquete = id_paquete
@@ -43,10 +46,6 @@ class Reserva:
         return self.__monto_total
 
     def crear_reserva(self, conexion: ConexionDB = None) -> int:
-        """
-        Verifica cupos suficientes, calcula monto_total, registra la reserva
-        y descuenta los cupos usando una transacción atómica.
-        """
         if self.__cantidad_personas <= 0:
             raise ValueError("La cantidad de personas debe ser mayor a cero.")
 
@@ -101,7 +100,6 @@ class Reserva:
 
     @staticmethod
     def listar_por_usuario(id_usuario: int, conexion: ConexionDB = None) -> list:
-        """Retorna el historial de reservas de un cliente específico (método UML)."""
         db = conexion or ConexionDB()
         sql = """
             SELECT
@@ -128,7 +126,6 @@ class Reserva:
 
     @staticmethod
     def cancelar_reserva(id_reserva: int, id_usuario: int, conexion: ConexionDB = None) -> bool:
-        """Cancela una reserva activa del cliente y devuelve los cupos al paquete (método UML)."""
         db = conexion or ConexionDB()
         try:
             with db.transaccion() as cur:
@@ -169,7 +166,6 @@ class Reserva:
 
     @staticmethod
     def listar_todas(conexion: ConexionDB = None) -> list:
-        """Permite al Administrador visualizar todas las reservas del sistema."""
         db = conexion or ConexionDB()
         sql = """
             SELECT

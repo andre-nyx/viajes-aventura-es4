@@ -1,5 +1,6 @@
 from database.conexion import ConexionDB
 
+
 class Destino:
 
     def __init__(self, id_destino=None, nombre="",
@@ -116,3 +117,135 @@ class Destino:
 
         finally:
             db.cerrar()
+
+
+class PaqueteTuristico:
+
+    def __init__(self, id_paquete=None, nombre="", fecha_inicio="",
+                 fecha_fin="", cupos=0):
+        self.__id = id_paquete
+        self.__nombre = nombre
+        self.__fecha_inicio = fecha_inicio
+        self.__fecha_fin = fecha_fin
+        self.__cupos = cupos
+        self.__destinos = []
+
+    # GETTERS
+
+    def get_id(self):
+        return self.__id
+
+    def get_nombre(self):
+        return self.__nombre
+
+    def get_fecha_inicio(self):
+        return self.__fecha_inicio
+
+    def get_fecha_fin(self):
+        return self.__fecha_fin
+
+    def get_cupos(self):
+        return self.__cupos
+
+    def get_destinos(self):
+        return list(self.__destinos)
+
+    # GESTIÓN DE DESTINOS Y CUPOS
+
+    def agregar_destinos(self, destino):
+        if destino is not None:
+            self.__destinos.append(destino)
+
+    def quitar_destino(self, destino):
+        if destino in self.__destinos:
+            self.__destinos.remove(destino)
+            return True
+        return False
+
+    def verificar_disponibilidad(self):
+        return self.__cupos > 0
+
+    def calcular_costo_total(self):
+        total = 0
+        for destino in self.__destinos:
+            total += destino.get_costo()
+        return total
+
+    def reserva(self):
+        if self.verificar_disponibilidad():
+            self.__cupos -= 1
+            return True
+        return False
+
+    # PERSISTENCIA Y VISUALIZACIÓN
+
+    def crear(self):
+        db = ConexionDB()
+        try:
+            sql = """
+            INSERT INTO paquetes_turisticos
+            (nombre, fecha_inicio, fecha_fin, cupos)
+            VALUES (%s, %s, %s, %s)
+            """
+            nuevo_id = db.ejecutar(
+                sql,
+                (
+                    self.__nombre,
+                    self.__fecha_inicio,
+                    self.__fecha_fin,
+                    self.__cupos,
+                ),
+            )
+            self.__id = nuevo_id
+
+            for destino in self.__destinos:
+                if destino.get_id() is not None:
+                    sql_rel = """
+                    INSERT INTO paquete_destinos (id_paquete, id_destino)
+                    VALUES (%s, %s)
+                    """
+                    db.ejecutar(sql_rel, (self.__id, destino.get_id()))
+
+            return nuevo_id
+        finally:
+            db.cerrar()
+
+    @staticmethod
+    def listar_todos():
+        db = ConexionDB()
+        try:
+            sql = "SELECT * FROM paquetes_turisticos"
+            return db.consultar(sql)
+        finally:
+            db.cerrar()
+
+    def datos_interfaz(self):
+        return {
+            "id": self.__id,
+            "nombre": self.__nombre,
+            "fecha_inicio": self.__fecha_inicio,
+            "fecha_fin": self.__fecha_fin,
+            "cupos": self.__cupos,
+            "disponible": self.verificar_disponibilidad(),
+            "costo_total": self.calcular_costo_total(),
+            "destinos": [d.get_nombre() for d in self.__destinos],
+        }
+
+
+def mostrar_paquetes_en_interfaz(paquetes):
+    if not paquetes:
+        print("No hay paquetes turísticos para mostrar.")
+        return []
+
+    filas = [p.datos_interfaz() for p in paquetes]
+    print("\n--- PAQUETES TURÍSTICOS ---")
+    for p in filas:
+        estado = "Disponible" if p["disponible"] else "Sin cupos"
+        destinos_str = ", ".join(p["destinos"]) if p["destinos"] else "Ninguno"
+        print(
+            f"ID: {p['id']} | {p['nombre']} | "
+            f"{p['fecha_inicio']} -> {p['fecha_fin']} | "
+            f"Cupos: {p['cupos']} ({estado}) | "
+            f"Total: ${p['costo_total']} | Destinos: {destinos_str}"
+        )
+    return filas
