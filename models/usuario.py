@@ -20,7 +20,6 @@ class Usuario(ABC):
         self._rol = rol
         self._fecha_registro = fecha_registro
 
-    # --- ENCAPSULAMIENTO ---
     @property
     def id_usuario(self):
         return self.__id_usuario
@@ -57,7 +56,6 @@ class Usuario(ABC):
     def fecha_registro(self):
         return self._fecha_registro
 
-    # --- ABSTRACCIÓN ---
     @abstractmethod
     def mostrar_menu(self) -> list:
         """Retorna las opciones de menú según el tipo de usuario."""
@@ -68,7 +66,6 @@ class Usuario(ABC):
         """Retorna los permisos asociados al rol."""
         pass
 
-    # --- PERSISTENCIA CON ConexionDB ---
     def registrar(self, conexion: ConexionDB = None) -> int:
         """Inserta un nuevo usuario en MySQL mediante consulta parametrizada."""
         db = conexion or ConexionDB()
@@ -132,8 +129,6 @@ class Usuario(ABC):
             if conexion is None:
                 db.cerrar()
 
-
-# --- HERENCIA Y POLIMORFISMO ---
 class Cliente(Usuario):
     """Subclase Cliente según Diagrama de Clases UML."""
 
@@ -279,11 +274,9 @@ class Administrador(Usuario):
 
             objetivo = filas[0]
 
-            # Bloqueo estricto solo para el Administrador Principal
             if objetivo["email"] == EMAIL_ADMIN_PRINCIPAL or objetivo["nivel_acceso"] == "PRINCIPAL":
                 raise ValueError("BLOQUEADO: No está permitido eliminar al Administrador Principal del sistema.")
 
-            # Protección para no borrar la cuenta con la sesión abierta
             if id_usuario_objetivo == self.id_usuario:
                 raise ValueError("BLOQUEADO: No puedes eliminar tu propia cuenta mientras tienes la sesión abierta.")
 

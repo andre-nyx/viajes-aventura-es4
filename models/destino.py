@@ -1,19 +1,15 @@
 from database.conexion import ConexionDB
 
-
 class Destino:
 
     def __init__(self, id_destino=None, nombre="",
                  ubicacion="", descripcion="", costo=0):
 
-        # Atributos privados
         self.__id = id_destino
         self.__nombre = nombre
         self.__ubicacion = ubicacion
         self.__descripcion = descripcion
         self.__costo = costo
-
-    # GETTERS
 
     def get_id(self):
         return self.__id
@@ -130,7 +126,6 @@ class PaqueteTuristico:
         self.__cupos = cupos
         self.__destinos = []
 
-    # GETTERS
 
     def get_id(self):
         return self.__id
@@ -150,7 +145,6 @@ class PaqueteTuristico:
     def get_destinos(self):
         return list(self.__destinos)
 
-    # GESTIÓN DE DESTINOS Y CUPOS
 
     def agregar_destinos(self, destino):
         if destino is not None:
@@ -176,8 +170,6 @@ class PaqueteTuristico:
             self.__cupos -= 1
             return True
         return False
-
-    # PERSISTENCIA Y VISUALIZACIÓN
 
     def crear(self):
         db = ConexionDB()

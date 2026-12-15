@@ -176,7 +176,6 @@ class PaqueteTuristico:
 
                 nuevo_id = cursor.lastrowid
 
-                # Guardar la relación con los destinos
                 for id_destino in ids:
                     cursor.execute(
                         """
@@ -209,8 +208,6 @@ class PaqueteTuristico:
 
         finally:
             db.cerrar()
-
-    # RESUMEN PARA LA INTERFAZ
 
     def resumen_interfaz(self):
         return {
@@ -313,7 +310,6 @@ def crear_paquetes_ejemplo():
 
     from models.destino import Destino
 
-    # Recuperar destinos desde MySQL
     registros = Destino.listar_todos()
 
     destinos = {
@@ -363,7 +359,6 @@ def crear_paquetes_ejemplo():
         for p in PaqueteTuristico.listar_todos()
     }
 
-    # Comprobar que todos los destinos necesarios existan
     for datos in paquetes_nuevos:
         if datos["nombre"] in existentes:
             continue
@@ -374,7 +369,6 @@ def crear_paquetes_ejemplo():
                     f"No existe el destino con ID {id_destino}."
                 )
 
-    # Crear y guardar paquetes
     for datos in paquetes_nuevos:
 
         if datos["nombre"] in existentes:
@@ -410,8 +404,6 @@ def crear_paquetes_ejemplo():
         len(PaqueteTuristico.listar_todos())
     )
 
-
-# EJECUTAR SOLO CUANDO SE LLAMA DIRECTAMENTE AL MODULO
 
 if __name__ == "__main__":
     crear_paquetes_ejemplo()
